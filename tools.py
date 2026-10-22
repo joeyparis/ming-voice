@@ -999,12 +999,18 @@ class Toolbox:
                 {"say": say, "needs_confirmation": True})
 
     def direct(self, said: str) -> bool:
-        """Is `said` plainly a command for the user's devices (ha.confident)? Then it goes to home_assistant."""
-        if not (HA_DIRECT and said and "home_assistant" in self.names):
+        """Route clear device requests to the HA tool, including when it delegates to Assist."""
+        if not (said and "home_assistant" in self.names):
             return False
         try:
             import ha
-            return ha.confident(said, ha.devices(_ha_url(), ha_token()), self.room)
+            known = ha.devices(_ha_url(), ha_token())
+            if ha.confident(said, known, self.room):
+                return True
+            parsed = ha.parse(said)
+            parsed["room"] = self.room
+            return (parsed["action"] == "status" and bool(re.match(r"^\s*(is|are|which)\b", said, re.I))
+                    and bool(ha.resolve(known, parsed)[0]))
         except Exception:
             return False
 

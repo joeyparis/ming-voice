@@ -19,7 +19,7 @@ import time
 from pathlib import Path
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-from tools import Toolbox, calculate, parse_tool_calls  # noqa: E402
+from tools import SPECS, Toolbox, calculate, parse_tool_calls  # noqa: E402
 
 URL = os.environ.get("MING_URL", "localhost:8000")
 fails = []
@@ -62,7 +62,7 @@ for msg, want in (("Remind me to stretch", ("stretch", "Time to stretch.")), ("A
                   ("Reminder: time to stretch", ("stretch", "Time to stretch.")),
                   ("Time to take the bread out", ("take the bread out", "Time to take the bread out."))):
     check(reminder_text(msg) == want, f"reminder_text {msg!r} -> {want} (got {reminder_text(msg)})")
-tb = Toolbox()
+tb = Toolbox(specs=SPECS)
 tb.timers.path = tb.timers.path.with_name(".timers.test.json")  # (don't touch real timers)
 tb.timers.items = []
 r = tb.run("timer", {"action": "set", "when": "10 minutes"})
@@ -198,6 +198,18 @@ for said, ok in (("hey Jarvis, turn off the den lights", True), ("lock the car a
                  ("is the car locked?", False), ("set a timer for 10 minutes", False), ("stop", False),
                  ("play some jazz", False), ("turn on the jacuzzi", False)):
     check(hamod.confident(said, home) == ok, f"a plain device command? {said!r} -> {ok}")
+direct_mode = tools.HA_DIRECT
+try:
+    tools.HA_DIRECT = False
+    assist_tools = Toolbox(specs=[tools.HA_SPEC])
+    for said, want in (("are the den lights on?", True), ("is the car locked?", True),
+                       ("which lights are on?", True), ("turn off the den lights", True),
+                       ("tell me a story about a lamp", False), ("how do lamps work?", False),
+                       ("what's the weather like?", False)):
+        check(assist_tools.direct(said) == want, f"Assist-only device routing: {said!r} -> {want}")
+    check(not Toolbox(specs=[]).direct("are the den lights on?"), "device routing requires the HA tool")
+finally:
+    tools.HA_DIRECT = direct_mode
 mass = home + hamod.build([st("media_player.den_speaker", "idle", "Den Speaker", mass_player_type="player")],
                           [{"entity_id": "media_player.den_speaker", "area_id": "den"}], [],
                           [{"area_id": "den", "name": "Den"}])
