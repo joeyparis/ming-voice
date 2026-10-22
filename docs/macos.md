@@ -21,6 +21,27 @@ Open `http://localhost:8000`, press **Start conversation**, and allow microphone
 access. To use another port, run `PORT=8008 bash run.sh`.
 Stop the server with Ctrl-C to release its unified memory.
 
+## Phone access
+
+Keep the voice server running. In a second Terminal window, open the same Ming
+Voice folder and run:
+
+```sh
+bash phone.sh
+```
+
+This starts the existing access-key-protected HTTPS proxy on port 8443. Leave
+that window open, press **Phone** in the Mac browser, and scan the QR code with
+your phone on the same Wi-Fi network. The link authenticates the phone; opening
+the bare address without its key is rejected.
+
+The proxy creates a local self-signed certificate. On iPhone, follow Safari's
+certificate prompt using **Show Details** and **visit this website**, then allow
+microphone access and press **Start conversation**. If macOS asks whether Python
+may accept incoming network connections, allow it for this phone connection.
+Opening the phone client takes over from the Mac tab; only one client can talk
+at a time.
+
 The MLX Audio source revision and model revision are pinned in the installer.
 Weights live in `model-mlx/`, not the upstream `model/` directory. Set
 `MING_MODEL_DIR` during both setup and startup to use a different location.
